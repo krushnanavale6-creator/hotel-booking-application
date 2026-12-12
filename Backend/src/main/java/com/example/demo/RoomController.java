@@ -73,6 +73,7 @@ public class RoomController {
 				.orElse(ResponseEntity.notFound().build());
 	}
 	@GetMapping("/rooms/owner/{email}")
+    @PreAuthorize("hasRole('OWNER')")
 	public List<Room> getRoomsByOwner(@PathVariable String email, Authentication authentication) {
         return roomService.getRoomByOwner(authentication.getName());
     }
