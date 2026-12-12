@@ -4,6 +4,9 @@ package com.example.demo.payment;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import com.example.demo.Booking.Booking;
+import com.example.demo.Booking.BookingRepository;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,14 +17,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final BookingRepository bookingRepository;
 
-    public PaymentController(PaymentService paymentService) {
+    public PaymentController(PaymentService paymentService, BookingRepository bookingRepository) {
         this.paymentService = paymentService;
+        this.bookingRepository = bookingRepository;
+    }
+
+    private boolean belongsToUser(Long bookingId, String email) {
+        return bookingRepository.findById(bookingId)
+                .map(booking -> booking.getGuestEmail() != null
+                        && booking.getGuestEmail().equalsIgnoreCase(email))
+                .orElse(false);
     }
 
     @PostMapping("/create-order")
     public ResponseEntity<?> createPaymentOrder(
-            @RequestBody Map<String, Long> request) {
+            @RequestBody Map<String, Long> request, Authentication authentication) {
 
         try {
             Long bookingId = request.get("bookingId");
@@ -29,6 +41,10 @@ public class PaymentController {
             if (bookingId == null) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("error", "bookingId is required"));
+            }
+
+            if (!belongsToUser(bookingId, authentication.getName())) {
+                return ResponseEntity.notFound().build();
             }
 
             Map<String, Object> order =
@@ -53,9 +69,13 @@ public class PaymentController {
         }
     }
     @PostMapping("/verify")
-    public ResponseEntity<?> verifyPayment(@RequestBody Map<String, Object> request) {
+    public ResponseEntity<?> verifyPayment(@RequestBody Map<String, Object> request, Authentication authentication) {
         try {
             Long bookingId = Long.valueOf(request.get("bookingId").toString());
+
+            if (!belongsToUser(bookingId, authentication.getName())) {
+                return ResponseEntity.notFound().build();
+            }
 
             String razorpayOrderId =
                     request.get("razorpay_order_id").toString();
