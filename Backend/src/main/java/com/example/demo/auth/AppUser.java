@@ -30,11 +30,20 @@ public class AppUser {
 	@Column(nullable = false, length = 20)
 	private Role role = Role.CUSTOMER;
 	
+	@Enumerated(EnumType.STRING)
+	@Column(length = 20)
+	private OwnerStatus ownerStatus;
+	
 	public enum Role {
         CUSTOMER,
         OWNER,
         ADMIN
     }
+	public enum OwnerStatus {
+		PENDING,
+		APPROVED,
+		REJECTED
+	}
 	
 	public AppUser() {
 		
@@ -79,5 +88,13 @@ public class AppUser {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+    
+    public OwnerStatus getOwnerStatus() {
+    	return ownerStatus;
+    }
+    
+    public void setOwnerStatus(OwnerStatus ownerStatus) {
+    	this.ownerStatus = ownerStatus;
     }
 }
